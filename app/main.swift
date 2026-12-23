@@ -178,7 +178,7 @@ struct Latar: View { var body: some View { ZStack {
   Color.black.opacity(0.28); Ombak().opacity(0.045) } } }
 
 struct Bar: View {
-  @ObservedObject var m: Model; var run: (Bool) -> Void
+  @ObservedObject var m: Model; var run: (Bool) -> Void; var pegang: (Item?) -> Void = { _ in }; var tengah: () -> Void = {}
   @FocusState private var focus: Bool
   @Environment(\.accessibilityReduceMotion) private var diam
   var trans: Bool { (m.induk ?? m.results[safe: m.sel])?.kind.hasSuffix("trans") == true }
@@ -188,26 +188,32 @@ struct Bar: View {
         ZStack(alignment: .leading) {
           if m.query.isEmpty { Text("KUSANAGI").font(.system(size: 20, weight: .light)).tracking(17).foregroundStyle(Tema.kertas.opacity(0.32)).accessibilityHidden(true) }
           TextField("", text: $m.query).textFieldStyle(.plain).font(.system(size: 21)).foregroundStyle(Tema.kertas).tint(Tema.emas).focused($focus).accessibilityLabel("Cari efek atau perintah")
+          if m.query.isEmpty { gagang(Color.clear) }   // bar kosong: seluruh kepala bisa dipegang
         }
         if let i = m.induk { Text(i.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Tema.emas).lineLimit(1) }
         if m.frames > 0, trans { Text("\(m.frames) frame").font(.system(size: 13, weight: .medium)).foregroundStyle(Tema.emas) }
         VStack(spacing: -1) { Text("草"); Text("薙") }.font(Tema.mincho(15)).foregroundStyle(Color(0xE08A7E)).frame(width: 28, height: 42).overlay(RoundedRectangle(cornerRadius: 3).stroke(Color(0xE08A7E).opacity(0.6), lineWidth: 1)).accessibilityHidden(true)
-      }.padding(.horizontal, 24).padding(.top, 8).frame(height: 64)
-      Katana(t: m.hunus).padding(.horizontal, 22).padding(.bottom, 8)
+      }.padding(.horizontal, 24).padding(.top, 8).frame(height: 64).background { gagang(Color.clear) }
+      gagang(Katana(t: m.hunus).padding(.horizontal, 22).padding(.bottom, 8))
       if let i = m.rekam {
         Text("Tekan kombinasi tombol untuk \u{201C}\(i.name)\u{201D}. Esc batal").font(.system(size: 13)).foregroundStyle(Tema.kertas).frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if !m.results.isEmpty {
         ScrollViewReader { p in ScrollView(showsIndicators: false) { LazyVStack(spacing: 2) {
-          ForEach(Array(m.results.enumerated()), id: \.offset) { i, r in row(i, r).id(i).onTapGesture { m.sel = i; run(false) } }
+          ForEach(Array(m.results.enumerated()), id: \.offset) { i, r in row(i, r).id(i).onTapGesture { m.sel = i; run(false) }
+            .gesture(DragGesture(minimumDistance: 6).onChanged { _ in if m.induk == nil { pegang(r) } }) }
         }.padding(.horizontal, 16) }.onChange(of: m.sel) { _, v in p.scrollTo(v) } }
         HStack(spacing: 14) {
-          if m.induk == nil { Text("↩ pasang"); if trans { Text("⇧↩ di akhir klip") }; Text("→ pilihan lain") } else { Text("↩ pilih"); Text("← kembali") }
+          if m.induk == nil { Text("↩ pasang"); if trans { Text("⇧↩ di akhir klip") }; Text("→ pilihan lain"); if let k = m.results[safe: m.sel]?.kind, bisaDiseret.contains(k) { Text("seret ke klip") } } else { Text("↩ pilih"); Text("← kembali") }
           Spacer(); Text("esc tutup") }.font(.system(size: 11)).foregroundStyle(Tema.abu).padding(.horizontal, 24).padding(.bottom, 6).frame(height: Model.kaki)
       } else if m.tinggi > Model.kepala {
         Text(m.note.isEmpty ? "Tidak ada yang cocok" : m.note).font(.system(size: 13)).foregroundStyle(Tema.abu).frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }.frame(width: 560, height: m.tinggi, alignment: .top).background(Latar()).overlay(Bingkai()).onAppear { focus = true }
       .onChange(of: m.buka) { focus = true; if diam { m.hunus = 1 } else { m.hunus = 0; withAnimation(.easeOut(duration: 0.28)) { m.hunus = 1 } } }
+  }
+  // Bagian yang menggeser bar. Klik dua kali = balik ke posisi awal.
+  func gagang(_ v: some View) -> some View {
+    v.contentShape(Rectangle()).onTapGesture(count: 2) { tengah() }.gesture(DragGesture(minimumDistance: 3).onChanged { _ in pegang(nil) })
   }
   func row(_ i: Int, _ r: Item) -> some View {
     let (kanji, label) = look(r.kind), on = i == m.sel
@@ -225,6 +231,7 @@ struct Bar: View {
 }
 extension Array { subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil } }
 
+let bisaDiseret: Set<String> = ["video", "audio", "preset", "jurus"]
 final class KeyPanel: NSPanel { override var canBecomeKey: Bool { true } }
 func makePanel(_ v: some View, _ size: NSSize) -> KeyPanel {
   let p = KeyPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -238,18 +245,22 @@ func makePanel(_ v: some View, _ size: NSSize) -> KeyPanel {
 
 @MainActor final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let m = Model(); var panel: KeyPanel!; var toast: KeyPanel?; var hot: [EventHotKeyRef] = []; var busy = false; var atas: CGFloat = 0
+  enum Seret { case bar(NSPoint), efek(Item) }   // bar: jarak kursor ke pojok jendela
+  var seret: Seret?; var hantu: KeyPanel?
   func applicationDidFinishLaunching(_ n: Notification) {
-    panel = makePanel(Bar(m: m) { [weak self] e in self?.run(e) }, NSSize(width: 560, height: Model.kepala)); panel.delegate = self
+    panel = makePanel(Bar(m: m, run: { [weak self] e in self?.run(e) }, pegang: { [weak self] i in self?.pegang(i) }, tengah: { [weak self] in self?.keTengah() }), NSSize(width: 560, height: Model.kepala)); panel.delegate = self
     m.ukur = { [weak self] in self?.sesuaikan() }; muatPintasan()
     var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
     InstallEventHandler(GetApplicationEventTarget(), { _, e, _ in
       var id = EventHotKeyID(); GetEventParameter(e, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id); let n = Int(id.id)
       MainActor.assumeIsolated { let d = NSApp.delegate as? Delegate; if n == 1 { d?.toggle() } else { d?.pintas(n - 2) } }; return noErr }, 1, &spec, nil, nil)
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in MainActor.assumeIsolated { self?.key(e) ?? false } ? nil : e }
+    NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { [weak self] e in
+      MainActor.assumeIsolated { if e.type == .leftMouseUp { self?.lepas() } else { self?.ikuti() } }; return e }
     let c = NSWorkspace.shared.notificationCenter
     c.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] n in
       let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication; let on = isPremiere(a)
-      MainActor.assumeIsolated { self?.hotkey(on); if !on { self?.panel.orderOut(nil) } } }
+      MainActor.assumeIsolated { self?.hotkey(on); if !on { self?.batalSeret() } } }
     c.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { n in
       if isPremiere(n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication) { MainActor.assumeIsolated { NSApp.terminate(nil) } } }
     hotkey(isPremiere(NSWorkspace.shared.frontmostApplication))
@@ -300,17 +311,85 @@ func makePanel(_ v: some View, _ size: NSSize) -> KeyPanel {
     p.append(Pintasan(tombol: UInt32(e.keyCode), mod: UInt32(mod), teks: teks + nama, item: i, isian: i.kind == "isian" || i.kind.hasSuffix("trans") ? m.query : ""))
     panel.orderOut(nil); simpanPintasan(p); say("\(teks + nama) = \(i.name)", true)
   }
-  func sesuaikan() { guard let panel else { return }; var f = panel.frame; let h = m.tinggi; f.origin.y = (panel.isVisible ? f.maxY : atas) - h; f.size = NSSize(width: 560, height: h); panel.setFrame(f, display: true) }
+  func sesuaikan() { guard let panel else { return }; var f = panel.frame; let h = m.tinggi; f.origin.y = atas - h
+    if let s = NSScreen.screens.first(where: { $0.frame.contains(NSPoint(x: f.midX, y: atas - 1)) }) { f.origin.y = max(f.origin.y, s.visibleFrame.minY) }   // bar di bawah layar: daftar terdorong naik
+    f.size = NSSize(width: 560, height: h); panel.setFrame(f, display: true) }
   func toggle() {
-    if panel.isVisible { panel.orderOut(nil); return }
+    if panel.isVisible { batalSeret(); return }
     m.query = ""; m.search(); m.buka += 1
     let scr = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main!, f = scr.visibleFrame
-    atas = f.minY + f.height * 0.74; panel.setFrameOrigin(NSPoint(x: f.midX - 280, y: atas - Model.kepala)); sesuaikan(); panel.makeKeyAndOrderFront(nil)
+    taruh(f); panel.alphaValue = 1; panel.makeKeyAndOrderFront(nil)
     Task { await m.refresh() }
   }
-  func windowDidResignKey(_ n: Notification) { panel.orderOut(nil) }
+  // Posisi bar disimpan sebagai pecahan layar supaya tetap pas di monitor lain.
+  func taruh(_ f: NSRect) {
+    let p = (UserDefaults.standard.array(forKey: "posisi") as? [Double]).flatMap { $0.count == 2 ? $0 : nil } ?? [0.5, 0.74]
+    let x = min(max(f.minX + f.width * p[0] - 280, f.minX), f.maxX - 560)
+    atas = min(max(f.minY + f.height * p[1], f.minY + Model.kepala), f.maxY)
+    panel.setFrameOrigin(NSPoint(x: x, y: atas - Model.kepala)); sesuaikan()
+  }
+  func keTengah() { UserDefaults.standard.removeObject(forKey: "posisi"); if let f = panel.screen?.visibleFrame { taruh(f) } }
+
+  // --- Seret: nil = geser bar, Item = bawa efek ke klip di timeline ---
+  func pegang(_ i: Item?) {
+    guard seret == nil, !busy, panel.isVisible, NSEvent.pressedMouseButtons & 1 == 1 else { return }
+    let k = NSEvent.mouseLocation
+    guard let i else { seret = .bar(NSPoint(x: k.x - panel.frame.minX, y: k.y - panel.frame.minY)); return }
+    guard bisaDiseret.contains(i.kind) else { panel.orderOut(nil); say("Yang bisa diseret: efek, preset, dan jurus. Yang lain pakai Enter", false); return }
+    // Menaruh efek perlu mengeklik klip di Premiere, dan macOS mewajibkan izin untuk itu.
+    guard AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) else {
+      panel.orderOut(nil); say("Nyalakan Kusanagi di System Settings, Privacy & Security, Accessibility. Lalu coba seret lagi", false); return }
+    seret = .efek(i); panel.alphaValue = 0.0
+    let v = HStack(spacing: 8) { Text(look(i.kind).0).font(Tema.mincho(14)).foregroundStyle(Tema.emas); Text(i.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Tema.kertas).lineLimit(1) }.padding(.horizontal, 14).frame(height: 34)
+    let w = min(NSHostingView(rootView: v.fixedSize()).fittingSize.width, 320)
+    let p = makePanel(ZStack { Latar(); v }.overlay(Rectangle().strokeBorder(Tema.garis, lineWidth: 1)), NSSize(width: w, height: 34))
+    p.ignoresMouseEvents = true; hantu = p; ikuti(); p.orderFrontRegardless()
+  }
+  func ikuti() {
+    let k = NSEvent.mouseLocation
+    switch seret {
+    case .bar(let d)?: panel.setFrameOrigin(NSPoint(x: k.x - d.x, y: k.y - d.y)); atas = panel.frame.maxY
+    case .efek?: hantu?.setFrameOrigin(NSPoint(x: k.x + 14, y: k.y - 44))
+    case nil: break }
+  }
+  func batalSeret() { seret = nil; hantu?.orderOut(nil); hantu = nil; panel.orderOut(nil) }
+  func lepas() {
+    guard let s = seret else { return }
+    if case .efek(let i) = s { let t = CGEvent(source: nil)?.location; batalSeret(); if let t { jatuhkan(i, t) }; return }
+    seret = nil; atas = panel.frame.maxY
+    guard let f = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) })?.visibleFrame else { return }
+    UserDefaults.standard.set([Double((panel.frame.midX - f.minX) / f.width), Double((atas - f.minY) / f.height)], forKey: "posisi"); taruh(f)
+  }
+  // Jendela biasa paling depan di titik itu harus milik Premiere.
+  func diPremiere(_ t: CGPoint) -> Bool {
+    let L = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    for w in L where (w[kCGWindowOwnerPID as String] as? Int32) != getpid() {
+      guard (w[kCGWindowLayer as String] as? Int) == 0, let b = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: b), r.contains(t) else { continue }
+      return isPremiere(NSRunningApplication(processIdentifier: w[kCGWindowOwnerPID as String] as? Int32 ?? 0))
+    }
+    return false
+  }
+  // Premiere tidak memberi tahu klip apa di bawah kursor: kosongkan pilihan, klik titiknya, lalu lihat klip mana yang terpilih.
+  func jatuhkan(_ i: Item, _ t: CGPoint) {
+    guard !busy else { return }
+    guard diPremiere(t) else { say("Lepas efeknya di atas klip di timeline Premiere", false); return }
+    busy = true
+    Task {
+      let a = await Bridge.call("seretSiap"); guard a.ok else { busy = false; say(a.msg, false); return }
+      for k in [CGEventType.leftMouseDown, .leftMouseUp] {
+        let e = CGEvent(mouseEventSource: nil, mouseType: k, mouseCursorPosition: t, mouseButton: .left); e?.flags = []; e?.post(tap: .cghidEventTap)
+        try? await Task.sleep(nanoseconds: 60_000_000)
+      }
+      var r = Reply(ok: false, data: [], msg: "")
+      for n in 1...6 { try? await Task.sleep(nanoseconds: 100_000_000); r = await Bridge.call("seretCek", ["akhir": n == 6]); if r.ok || !r.msg.hasPrefix("Tidak ada klip") { break } }
+      busy = false
+      if r.ok { jalankan(i, frames: 0, arg: nil, tepi: nil) } else { say(r.msg, false) }
+    }
+  }
+  func windowDidResignKey(_ n: Notification) { batalSeret() }
   func key(_ e: NSEvent) -> Bool {
     guard panel.isKeyWindow else { return false }
+    if case .efek? = seret { if Int(e.keyCode) == kVK_Escape { batalSeret() }; return true }
     if let i = m.rekam { if Int(e.keyCode) == kVK_Escape { m.tutupMenu(); m.search() } else { rekam(e, i) }; return true }
     let ujung = (panel.firstResponder as? NSTextView).map { $0.selectedRange().location == ($0.string as NSString).length } ?? true
     switch Int(e.keyCode) {
