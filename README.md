@@ -2,7 +2,7 @@
 
 <h1 align="center">Kusanagi 草薙</h1>
 
-Bar pencari efek untuk Adobe Premiere Pro di Mac. Tekan **Option+Space**, ketik nama efek, Enter. Langsung terpasang ke klip, tanpa buka tab Effects.
+Bar pencari efek untuk Adobe Premiere Pro di Mac (versi Windows masih uji coba). Tekan **Option+Space**, ketik nama efek, Enter. Langsung terpasang ke klip, tanpa buka tab Effects.
 
 Isinya: efek, transisi, preset milikmu sendiri, custom efek ("jurus"), dan 22 perintah editing.
 
@@ -10,14 +10,14 @@ Isinya: efek, transisi, preset milikmu sendiri, custom efek ("jurus"), dan 22 pe
 
 ## Yang dibutuhkan
 
-- Mac dengan macOS 14 atau lebih baru (Apple Silicon dan Intel). Belum mendukung Windows.
+- Mac dengan macOS 14 atau lebih baru (Apple Silicon dan Intel). Untuk Windows, lihat [Windows (uji coba)](#windows-uji-coba).
 - Premiere Pro 2022 atau lebih baru. Diuji di versi 26.3.2.
 - Aplikasi **Creative Cloud**, terbuka dan sudah login.
 - **ZXP Installer** (gratis): https://aescripts.com/learn/zxp-installer/
 
-## Cara install
+## Cara install di Mac
 
-1. Buka [halaman Releases](https://github.com/ahmdev02/kusanagi/releases/latest), lalu unduh file `Kusanagi-0.2.0.zxp`.
+1. Buka [halaman Releases](https://github.com/ahmdev02/kusanagi/releases/latest), lalu unduh file `Kusanagi-0.3.0.zxp`.
 2. Tutup Premiere.
 3. Buka **Creative Cloud** dan pastikan sudah login.
 4. Buka **ZXP Installer**.
@@ -34,6 +34,46 @@ Isinya: efek, transisi, preset milikmu sendiri, custom efek ("jurus"), dan 22 pe
 | Option+Space membuka aplikasi lain | Ganti shortcut aplikasi itu, atau ganti hotkey Kusanagi (lihat bagian Setelan) |
 | Bar tidak muncul sama sekali | Pastikan Premiere ada di depan, lalu tutup dan buka ulang Premiere |
 
+## Windows (uji coba)
+
+> Versi Windows belum pernah dites di PC Windows. Coba di project kosong dulu, dan laporkan kalau ada yang gagal.
+
+**Yang dibutuhkan:** Windows 10 atau 11 (64-bit), dan Premiere Pro 2022 atau lebih baru. Creative Cloud dan ZXP Installer tidak diperlukan.
+
+### Cara install di Windows
+
+1. Buka [halaman Releases](https://github.com/ahmdev02/kusanagi/releases/latest), lalu unduh `Kusanagi-0.3.0-windows-uji.zip`.
+2. Klik kanan file zip itu, pilih **Extract All**, lalu klik **Extract**. Jangan jalankan isinya langsung dari dalam zip.
+3. Tutup Premiere.
+4. Buka folder hasil ekstrak, lalu klik dua kali `pasang-windows.bat`.
+5. Kalau muncul "Windows protected your PC", itu karena filenya belum ditandatangani. Kamu bisa membaca isinya dulu lewat Notepad. Kalau setuju, klik **More info → Run anyway**.
+6. Tunggu tulisan **Selesai**, lalu tekan tombol apa saja untuk menutup jendelanya.
+7. Buka Premiere, buka project, dan tunggu sekitar setengah menit. Saat pertama kali, bar dirakit dulu di PC-mu memakai .NET Framework bawaan Windows.
+8. Tekan **Alt+Space**. Kalau bar bertulisan K U S A N A G I muncul, berarti sudah terpasang.
+
+**Yang dilakukan `pasang-windows.bat`:** menyalin extension ke folder Adobe milikmu, lalu menyalakan mode developer extension Adobe (`PlayerDebugMode`), karena paket uji ini belum ditandatangani. Selama mode itu menyala, Premiere juga mau memuat extension lain yang tidak ditandatangani.
+
+### Bedanya dengan Mac
+
+- **Option** di panduan ini berarti **Alt**, dan **Command** berarti **Ctrl**.
+- Seret efek tidak perlu izin tambahan.
+- Setelan ada di `%APPDATA%\Kusanagi`.
+
+### Kalau ada masalah di Windows
+
+| Yang muncul | Solusinya |
+|---|---|
+| "Ekstrak dulu semua isi zip" | Ulangi langkah 2, lalu jalankan `.bat` dari folder hasil ekstrak |
+| "Kusanagi gagal dibuka" | Tekan **Win+R**, ketik `%APPDATA%\Kusanagi`, lalu kirim `log-rakit.txt` lewat [Issues](https://github.com/ahmdev02/kusanagi/issues) |
+| Alt+Space membuka aplikasi lain (misalnya PowerToys Run) | Ganti shortcut aplikasi itu, atau ganti hotkey Kusanagi di `setelan.json` (lihat bagian Setelan) |
+| Bar tidak muncul sama sekali | Pastikan Premiere ada di depan, lalu tutup dan buka ulang Premiere. Kalau tetap tidak muncul, kirim `log.txt` dari folder yang sama |
+
+### Cara mencopot di Windows
+
+1. Tutup Premiere.
+2. Tekan **Win+R**, ketik `%APPDATA%\Adobe\CEP\extensions`, lalu hapus folder `com.masjaya.kusanagi`.
+3. Untuk mematikan mode developer, buka Command Prompt di folder hasil ekstrak dan jalankan `pasang-windows.bat /copot`. Lewati langkah ini kalau ada extension lain yang membutuhkannya.
+
 ## Cara pakai
 
 ### 1. Pasang efek
@@ -46,6 +86,13 @@ Isinya: efek, transisi, preset milikmu sendiri, custom efek ("jurus"), dan 22 pe
 Kalau tidak ada klip yang dipilih, efek masuk ke klip di bawah playhead.
 
 Bisa juga pakai huruf depan saja: `z p` untuk Zoom Punch. Preset dari tab Effects dicari dengan cara yang sama.
+
+**Bisa juga diseret.** Tahan nama efek, preset, atau jurus di daftar, lalu lepas di atas klip di timeline.
+
+- Pertama kali dipakai, macOS minta izin: nyalakan **Kusanagi** di **System Settings → Privacy & Security → Accessibility**. Izin ini perlu karena Kusanagi mengeklik klipnya untukmu. Setelah update versi, izinnya mungkin harus dinyalakan ulang.
+- Pakai **Selection Tool (V)**, dan lepas di tengah klip, bukan di ujungnya.
+- Kalau dilepas di salah satu dari beberapa klip yang sedang dipilih, efek masuk ke semuanya.
+- Tekan **Esc** sebelum dilepas untuk batal. Transisi belum bisa diseret.
 
 ### 2. Pasang transisi
 
@@ -108,9 +155,13 @@ Jurus bawaan: Zoom Punch, Zoom Pelan, Blur Masuk, Blur Keluar.
 | Panah kanan / kiri | buka / tutup pilihan lain |
 | Esc | tutup |
 
+### Menggeser bar
+
+Tahan bagian atas bar (pedang atau stempelnya), lalu geser. Posisinya diingat. Klik dua kali di situ untuk balik ke posisi awal.
+
 ## Setelan
 
-Filenya ada di `~/Library/Application Support/Kusanagi/`.
+Filenya ada di `~/Library/Application Support/Kusanagi/` (Mac) atau `%APPDATA%\Kusanagi` (Windows).
 
 - `setelan.json`: untuk mengganti hotkey bar, isi misalnya `{"hotkey": "control+option+space"}`, lalu buka ulang Premiere.
 - `jurus.json`: daftar jurus.
