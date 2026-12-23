@@ -241,7 +241,7 @@ var KSN = (function () {
     },
     frame: function (s) {
       var d = new Folder(new File(app.project.path).parent.fsName + "/Frame Kusanagi"); if (!d.exists) d.create();
-      var q = qseq(), f = d.fsName + "/" + s.name.replace(/[\/:]/g, "-") + " " + stamp(s); q.exportFramePNG(q.CTI.timecode, f); return "tersimpan di folder \"Frame Kusanagi\" dekat project";
+      var q = qseq(), f = d.fsName + "/" + s.name.replace(/[\/\\:*?"<>|]/g, "-") + " " + stamp(s); q.exportFramePNG(q.CTI.timecode, f); return "tersimpan di folder \"Frame Kusanagi\" dekat project";
     },
     pilihSetelah: function (s) { return pilih(s, function (c, t) { return c.end.seconds > t + 0.001; }); },
     pilihSebelum: function (s) { return pilih(s, function (c, t) { return c.start.seconds < t - 0.001; }); },
@@ -259,6 +259,27 @@ var KSN = (function () {
     if (!n) throw "Playhead harus berada di dalam klip yang dipilih"; return n + " klip dipotong";
   }
   function pilih(s, ok) { var t = now(s).seconds, n = 0, A, i, j, L = []; for (A = 0; A < 2; A++) { var T = tracks(s, !!A); for (i = 0; i < T.numTracks; i++) for (j = 0; j < T[i].clips.numItems; j++) L.push([T[i].clips[j], ok(T[i].clips[j], t)]); } for (i = 0; i < L.length; i++) { L[i][0].setSelected(L[i][1] ? 1 : 0, i === L.length - 1); if (L[i][1]) n++; } return n + " klip dipilih"; }
+  // --- seret efek ke klip ----------------------------------------------------
+  // seretSiap mengosongkan pilihan, app native mengeklik titik jatuhnya, seretCek melihat hasilnya.
+  var lama = null;
+  function semua(s) { var L = []; for (var a = 0; a < 2; a++) { var T = tracks(s, !!a); for (var t = 0; t < T.numTracks; t++) { var C = T[t].clips; for (var i = 0; i < C.numItems; i++) L.push(C[i]); } } return L; }
+  function pulihkan() { for (var i = 0; i < lama.pilih.length; i++) lama.pilih[i].setSelected(1, 1); }
+  K.seretSiap = function () {
+    var s = seq(), L = semua(s), i; lama = { n: L.length, pilih: [], id: {} };
+    for (i = 0; i < L.length; i++) if (L[i].isSelected()) { lama.pilih.push(L[i]); lama.id["_" + L[i].nodeId] = 1; }
+    for (i = 0; i < lama.pilih.length; i++) lama.pilih[i].setSelected(0, 1);
+    return "siap";
+  };
+  K.seretCek = function (o) {
+    if (!lama) throw "Coba seret lagi";
+    var L = semua(seq()), P = [], i;
+    if (L.length !== lama.n) { lama = null; throw "Klip kepotong karena alat potong (Razor) aktif. Tekan Cmd+Z, pilih Selection Tool (V), lalu seret lagi"; }
+    for (i = 0; i < L.length; i++) if (L[i].isSelected()) P.push(L[i]);
+    if (!P.length) { if (o.akhir) { pulihkan(); lama = null; } throw "Tidak ada klip di situ. Lepas di tengah klip, dan pastikan Selection Tool (V) aktif"; }
+    // jatuh di salah satu klip yang tadi dipilih bareng: pasang ke semuanya
+    for (i = 0; i < P.length; i++) if (lama.id["_" + P[i].nodeId]) { pulihkan(); break; }
+    lama = null; return "ok";
+  };
   K.command = function (o) { if (!C.hasOwnProperty(o.id)) throw "Perintah tidak dikenal"; return C[o.id](seq(), o.arg || { v: [] }); };
   return K;
 })();
