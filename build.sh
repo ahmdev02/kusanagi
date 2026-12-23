@@ -12,7 +12,7 @@ cat > "$A/Contents/Info.plist" <<'P'
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>com.masjaya.kusanagi</string><key>CFBundleName</key><string>Kusanagi</string>
 <key>CFBundleExecutable</key><string>Kusanagi</string><key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.3.0</string><key>LSMinimumSystemVersion</key><string>14.0</string><key>LSUIElement</key><true/>
+<key>CFBundleShortVersionString</key><string>0.3.1</string><key>LSMinimumSystemVersion</key><string>14.0</string><key>LSUIElement</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 P

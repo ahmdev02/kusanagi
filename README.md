@@ -17,7 +17,7 @@ Isinya: efek, transisi, preset milikmu sendiri, custom efek ("jurus"), dan 22 pe
 
 ## Cara install di Mac
 
-1. Buka [halaman Releases](https://github.com/ahmdev02/kusanagi/releases/latest), lalu unduh file `Kusanagi-0.3.0.zxp`.
+1. Buka [halaman Releases](https://github.com/ahmdev02/kusanagi/releases/latest), lalu unduh file `Kusanagi-0.3.1.zxp`.
 2. Tutup Premiere.
 3. Buka **Creative Cloud** dan pastikan sudah login.
 4. Buka **ZXP Installer**.
@@ -42,7 +42,7 @@ Isinya: efek, transisi, preset milikmu sendiri, custom efek ("jurus"), dan 22 pe
 
 ### Cara install di Windows
 
-1. Buka [halaman Releases](https://github.com/ahmdev02/kusanagi/releases/latest), lalu unduh `Kusanagi-0.3.0-windows-uji.zip`.
+1. Buka [halaman Releases](https://github.com/ahmdev02/kusanagi/releases/latest), lalu unduh `Kusanagi-0.3.1-windows-uji.zip`.
 2. Klik kanan file zip itu, pilih **Extract All**, lalu klik **Extract**. Jangan jalankan isinya langsung dari dalam zip.
 3. Tutup Premiere.
 4. Buka folder hasil ekstrak, lalu klik dua kali `pasang-windows.bat`.
