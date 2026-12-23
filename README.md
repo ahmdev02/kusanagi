@@ -1,4 +1,6 @@
-# Kusanagi 草薙
+<p align="center"><img src="docs/logo.png" width="220" alt="Logo Kusanagi"></p>
+
+<h1 align="center">Kusanagi 草薙</h1>
 
 Bar pencari efek untuk Adobe Premiere Pro di Mac. Tekan **Option+Space**, ketik nama efek, Enter. Langsung terpasang ke klip, tanpa buka tab Effects.
 
