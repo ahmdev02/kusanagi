@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Version="7.0"
-  ExtensionBundleId="com.masjaya.kusanagi" ExtensionBundleVersion="0.2.0" ExtensionBundleName="Kusanagi">
-  <ExtensionList><Extension Id="com.masjaya.kusanagi.bridge" Version="0.2.0"/></ExtensionList>
+  ExtensionBundleId="com.masjaya.kusanagi" ExtensionBundleVersion="0.3.0" ExtensionBundleName="Kusanagi">
+  <ExtensionList><Extension Id="com.masjaya.kusanagi.bridge" Version="0.3.0"/></ExtensionList>
   <ExecutionEnvironment>
     <HostList><Host Name="PPRO" Version="[22.0,99.9]"/></HostList>
     <LocaleList><Locale Code="All"/></LocaleList>
