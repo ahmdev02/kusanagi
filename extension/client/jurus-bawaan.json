@@ -1,0 +1,166 @@
+[
+ {
+  "name": "Zoom Punch",
+  "steps": [
+   {
+    "name": "Transform",
+    "match": "AE.ADBE Geometry",
+    "params": [
+     {
+      "n": "Scale Height",
+      "ref": "in",
+      "keys": [
+       [
+        0,
+        100,
+        5
+       ],
+       [
+        0.16,
+        118,
+        5
+       ]
+      ]
+     },
+     {
+      "n": "Scale Width",
+      "ref": "in",
+      "keys": [
+       [
+        0,
+        100,
+        5
+       ],
+       [
+        0.16,
+        118,
+        5
+       ]
+      ]
+     },
+     {
+      "i": 9,
+      "n": "Use Composition\u2019s Shutter Angle",
+      "v": false
+     },
+     {
+      "n": "Shutter Angle",
+      "v": 180
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Zoom Pelan",
+  "steps": [
+   {
+    "name": "Transform",
+    "match": "AE.ADBE Geometry",
+    "params": [
+     {
+      "n": "Scale Height",
+      "ref": "scale",
+      "keys": [
+       [
+        0,
+        100,
+        0
+       ],
+       [
+        0.995,
+        108,
+        0
+       ]
+      ]
+     },
+     {
+      "n": "Scale Width",
+      "ref": "scale",
+      "keys": [
+       [
+        0,
+        100,
+        0
+       ],
+       [
+        0.995,
+        108,
+        0
+       ]
+      ]
+     },
+     {
+      "i": 9,
+      "n": "Use Composition\u2019s Shutter Angle",
+      "v": false
+     },
+     {
+      "n": "Shutter Angle",
+      "v": 180
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Blur Masuk",
+  "steps": [
+   {
+    "name": "Gaussian Blur (Legacy)",
+    "params": [
+     {
+      "n": "Blurriness",
+      "ref": "in",
+      "keys": [
+       [
+        0,
+        60,
+        5
+       ],
+       [
+        0.3,
+        0,
+        5
+       ]
+      ]
+     },
+     {
+      "n": "Repeat Edge Pixels",
+      "v": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Blur Keluar",
+  "steps": [
+   {
+    "name": "Gaussian Blur (Legacy)",
+    "params": [
+     {
+      "n": "Blurriness",
+      "ref": "out",
+      "keys": [
+       [
+        -0.3,
+        0,
+        5
+       ],
+       [
+        -0.02,
+        60,
+        5
+       ]
+      ]
+     },
+     {
+      "n": "Repeat Edge Pixels",
+      "v": true
+     }
+    ]
+   }
+  ]
+ }
+]
