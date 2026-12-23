@@ -42,7 +42,14 @@ function value(raw, type) {
 function read(id) {
   var st = load(), s = fs.readFileSync(st.f, 'utf8');
   function obj(i) { var p = st.pos.get(i); return p ? { t: p.t, x: s.slice(p.a, p.b) } : { t: '', x: '' }; }
-  return refs(obj(id).x, 'FilterPreset').map(function (fid) {
+  // Efek audio disimpan tiga kali berurutan (mono, stereo, 5.1). Yang pertama berisi setelan pemakai, sisanya bawaan pabrik.
+  var grup = null;
+  return refs(obj(id).x, 'FilterPreset').filter(function (fid) {
+    var f = obj(fid).x, c = obj(refs(f, 'Component')[0]); if (c.t !== 'AudioFilterComponent') { grup = null; return true; }
+    var m = tag(f, 'FilterMatchName'), ch = tag(c.x, 'ChannelType');
+    if (grup && grup.m === m && ch !== null && grup.ch.indexOf(ch) < 0) { grup.ch.push(ch); return false; }
+    grup = { m: m, ch: [ch] }; return true;
+  }).map(function (fid) {
     var f = obj(fid).x, comp = obj(refs(f, 'Component')[0]), A = Number(tag(f, 'AnchorInPoint')), B = Number(tag(f, 'AnchorOutPoint')), type = tag(f, 'Type');
     var match = tag(f, 'FilterMatchName'), count = {}, params = [], locked = [];
     refs(comp.x, 'Param').forEach(function (pid, i) {
