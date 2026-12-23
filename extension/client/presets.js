@@ -3,11 +3,11 @@
 var fs = require('fs'), path = require('path'), os = require('os');
 var TICKS = 254016000000;
 function locate() {
-  var root = path.join(os.homedir(), 'Documents/Adobe/Premiere Pro'), best = null;
-  try { fs.readdirSync(root).forEach(function (v) { if (!/^\d+\.\d+$/.test(v)) return;
+  var best = null, roots = [os.homedir(), process.env.OneDrive].filter(Boolean).map(function (h) { return path.join(h, 'Documents/Adobe/Premiere Pro'); });
+  roots.forEach(function (root) { try { fs.readdirSync(root).forEach(function (v) { if (!/^\d+\.\d+$/.test(v)) return;
     fs.readdirSync(path.join(root, v)).forEach(function (p) { if (p.indexOf('Profile-') !== 0) return;
       var f = path.join(root, v, p, 'Effect Presets and Custom Items.prfpset');
-      if (fs.existsSync(f)) { var m = fs.statSync(f).mtimeMs; if (!best || parseFloat(v) > best.v || (parseFloat(v) === best.v && m > best.m)) best = { f: f, v: parseFloat(v), m: m }; } }); }); } catch (e) {}
+      if (fs.existsSync(f)) { var m = fs.statSync(f).mtimeMs; if (!best || parseFloat(v) > best.v || (parseFloat(v) === best.v && m > best.m)) best = { f: f, v: parseFloat(v), m: m }; } }); }); } catch (e) {} });
   return best;
 }
 function unx(s) { return s.replace(/&#x([0-9a-f]+);/gi, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); }).replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(+d); }).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'); }

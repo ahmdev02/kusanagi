@@ -5,7 +5,7 @@
   var cs = new CSInterface(), EXT = cs.getSystemPath(SystemPath.EXTENSION);
   var fs = require('fs'), path = require('path'), os = require('os');
   var presets = require(path.join(EXT, 'client/presets.js'));
-  var DATA = path.join(os.homedir(), 'Library/Application Support/Kusanagi'), JURUS = path.join(DATA, 'jurus.json');
+  var WIN = process.platform === 'win32', DATA = WIN ? path.join(process.env.APPDATA, 'Kusanagi') : path.join(os.homedir(), 'Library/Application Support/Kusanagi'), JURUS = path.join(DATA, 'jurus.json');
   fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
   if (!fs.existsSync(JURUS)) fs.copyFileSync(path.join(EXT, 'client/jurus-bawaan.json'), JURUS);
   var token = crypto.randomBytes(24).toString('hex'), DEV = fs.existsSync(path.join(DATA, 'dev'));
@@ -60,6 +60,8 @@
       }
       throw new Error('Jenis tidak dikenal');
     },
+    seretSiap: function () { return host({ cmd: 'seretSiap' }); },
+    seretCek: function (o) { return host({ cmd: 'seretCek', akhir: !!o.akhir }); },
     save: function (o) {
       var name = String(o.name || '').trim(); if (!name) throw new Error('Kasih nama jurusnya');
       return host({ cmd: 'capture' }).then(function (r) {
@@ -75,6 +77,24 @@
       });
     }
   };
+  // Windows: bar dirakit sekali di PC ini dari win/Kusanagi.cs dengan compiler bawaan .NET Framework.
+  function barWindows() {
+    var src = path.join(EXT, 'win/Kusanagi.cs'), hash = crypto.createHash('sha1').update(fs.readFileSync(src)).digest('hex').slice(0, 8);
+    var exe = path.join(DATA, 'Kusanagi-' + hash + '.exe'), log = path.join(DATA, 'log-rakit.txt');
+    function buka() { cp.spawn(exe, [], { detached: true, stdio: 'ignore' }).on('error', function (e) { gagal(String(e)); }).unref(); }
+    function gagal(t) { fs.writeFileSync(log, t); run('alert(' + JSON.stringify('Kusanagi gagal dibuka. Kirim file ini ke pembuatnya: ' + log) + ')'); }
+    if (fs.existsSync(exe)) return buka();
+    var net = path.join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319');
+    if (!fs.existsSync(path.join(net, 'csc.exe'))) return gagal('.NET Framework 4 tidak ditemukan di ' + net);
+    var tmp = exe.replace(/\.exe$/, '.tmp.exe');
+    var refs = ['System.dll', 'System.Core.dll', 'System.Xaml.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.Web.Extensions.dll', 'WPF\\WindowsBase.dll', 'WPF\\PresentationCore.dll', 'WPF\\PresentationFramework.dll'];
+    var args = ['/nologo', '/target:winexe', '/optimize+', '/codepage:65001', '/out:' + tmp].concat(refs.map(function (r) { return '/reference:' + path.join(net, r); }), [src.replace(/\//g, '\\')]);
+    cp.execFile(path.join(net, 'csc.exe'), args, { windowsHide: true }, function (e, out, err) {
+      if (e || !fs.existsSync(tmp)) return gagal(String(out || '') + String(err || '') + String(e || ''));
+      fs.readdirSync(DATA).forEach(function (f) { if (/^Kusanagi-[0-9a-f]{8}\.exe$/.test(f)) try { fs.unlinkSync(path.join(DATA, f)); } catch (x) {} });
+      fs.renameSync(tmp, exe); buka();
+    });
+  }
   http.createServer(function (req, res) {
     function send(code, o) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(typeof o === 'string' ? o : JSON.stringify(o)); }
     if (req.method !== 'POST' || req.headers.origin || req.headers['x-kusanagi-token'] !== token) return send(403, { ok: false, msg: 'ditolak' });
@@ -92,6 +112,7 @@
   }).listen(0, '127.0.0.1', function () {
     var f = path.join(DATA, 'bridge.json'); try { fs.unlinkSync(f); } catch (e) {}
     fs.writeFileSync(f, JSON.stringify({ port: this.address().port, token: token }), { mode: 0o600 });
+    if (WIN) return barWindows();
     var app = path.join(EXT, 'Kusanagi.app'); if (fs.existsSync(app)) {
       try { fs.chmodSync(path.join(app, 'Contents/MacOS/Kusanagi'), 0o755); } catch (e) {}   // installer .zxp bisa membuang izin eksekusi
       cp.execFile('/usr/bin/open', ['-g', app]);
